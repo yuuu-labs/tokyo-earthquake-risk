@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>首都直下地震 都道府県別リスクマップ</title>
+<style>
+  :root{
+    --bg:#0a0c0f;
+    --panel:#14171c;
+    --panel2:#191d23;
+    --ink:#f3f1ec;
+    --ink-dim:#9aa1a8;
+    --amber:#f2a134;
+    --amber2:#ffc25c;
+    --red:#e8432c;
+    --red2:#ff6b4a;
+    --teal:#4ea8de;
+    --line:#262b32;
+    --safe:#3a4048;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:"Hiragino Sans","Yu Gothic",-apple-system,BlinkMacSystemFont,sans-serif;}
+  ::selection{background:var(--red);color:#fff;}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 24px;}
+  .tag{display:inline-block;font-size:11px;padding:3px 10px;border-radius:20px;
+    background:rgba(242,161,52,.14);color:var(--amber2);margin-bottom:10px;letter-spacing:.05em;}
+
+  /* ---------------- HERO ---------------- */
+  .hero{
+    min-height:88vh;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    text-align:center;padding:60px 20px 40px;position:relative;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(232,67,44,.18) 0%, transparent 55%),
+      radial-gradient(ellipse at 50% 100%, rgba(242,161,52,.08) 0%, transparent 60%),
+      var(--bg);
+  }
+  .hero .eyebrow{letter-spacing:.25em;font-size:12px;color:var(--red2);text-transform:uppercase;
+    font-weight:700;margin-bottom:20px;}
+  .hero h1{font-size:clamp(26px,5vw,44px);line-height:1.4;margin:0 0 14px;font-weight:800;}
+  .hero h1 em{font-style:normal;color:var(--red2);}
+  .hero .prob{font-size:clamp(48px,11vw,104px);font-weight:800;color:var(--amber);
+    line-height:1;margin:14px 0 6px;text-shadow:0 0 40px rgba(242,161,52,.3);}
+  .hero .prob .u{font-size:.28em;color:var(--ink-dim);margin-left:6px;font-weight:600;}
+  .hero .prob-label{font-size:14px;color:var(--ink-dim);margin-bottom:36px;}
+  .hero p.lead{color:var(--ink-dim);font-size:15px;line-height:1.9;max-width:600px;margin:0 auto 30px;}
+
+  .stat-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:760px;width:100%;margin:0 auto;}
+  @media(max-width:640px){.stat-strip{grid-template-columns:repeat(2,1fr);}}
+  .stat-strip .s{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 12px;}
+  .stat-strip .s .v{font-size:22px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .stat-strip .s .l{font-size:11px;color:var(--ink-dim);margin-top:4px;line-height:1.5;}
+
+  .scroll-cue{margin-top:36px;font-size:12px;color:var(--ink-dim);
+    display:flex;flex-direction:column;align-items:center;gap:8px;animation:bob 2s infinite;}
+  .scroll-cue .arrow{width:1px;height:32px;background:linear-gradient(var(--ink-dim),transparent);}
+  @keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(8px);}}
+
+  /* ---------------- SECTIONS ---------------- */
+  section.story{padding:90px 0;border-top:1px solid var(--line);}
+  .kicker{font-size:13px;color:var(--teal);letter-spacing:.15em;font-weight:700;margin-bottom:14px;}
+  h2{font-size:clamp(22px,3.6vw,32px);margin:0 0 16px;line-height:1.45;font-weight:800;}
+  h2 em{font-style:normal;color:var(--red2);}
+  p.lead{color:var(--ink-dim);font-size:15.5px;line-height:1.95;max-width:660px;margin:0 0 32px;}
+
+  /* ---------------- MAP PANEL ---------------- */
+  .map-panel{
+    background:linear-gradient(160deg,#14171c,#0d0f12);
+    border:1px solid var(--line);border-radius:20px;padding:26px 22px 26px;
+  }
+  .scene-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;}
+  .scene-tab{
+    background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--ink-dim);
+    padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;
+  }
+  .scene-tab.active{background:var(--red);color:#fff;border-color:var(--red);}
+  .scene-tab:hover:not(.active){border-color:var(--amber);color:var(--ink);}
+
+  .map-layout{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;}
+  @media(max-width:760px){.map-layout{grid-template-columns:1fr;}}
+
+  .map-svg-box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;}
+  .map-svg-box svg{width:100%;height:auto;display:block;}
+  .pref-tile{cursor:pointer;transition:opacity .2s ease,stroke-width .2s ease;stroke:#0a0c0f;stroke-width:2;}
+  .pref-tile:hover{opacity:.85;}
+  .pref-tile.selected{stroke:#fff;stroke-width:3;}
+  .pref-label{font-size:12px;font-weight:700;fill:#0a0c0f;pointer-events:none;}
+  .pref-label.light{fill:#f3f1ec;}
+  .legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:14px;font-size:10.5px;color:var(--ink-dim);}
+  .legend .sw{width:12px;height:12px;border-radius:3px;display:inline-block;margin-right:4px;}
+
+  .detail-panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;}
+  .detail-panel .d-name{font-size:20px;font-weight:800;margin-bottom:2px;}
+  .detail-panel .d-tier{font-size:12px;font-weight:700;margin-bottom:16px;}
+  .detail-row{display:flex;justify-content:space-between;align-items:baseline;
+    padding:9px 0;border-top:1px solid var(--line);}
+  .detail-row:first-of-type{border-top:none;}
+  .detail-row .dl{font-size:12.5px;color:var(--ink-dim);}
+  .detail-row .dv{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;}
+  .detail-note{font-size:11px;color:var(--ink-dim);margin-top:14px;line-height:1.7;}
+
+  .note{font-size:12px;color:var(--ink-dim);margin-top:14px;line-height:1.8;}
+
+  /* national stat cards */
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px;}
+  @media(max-width:640px){.stat-grid{grid-template-columns:repeat(2,1fr);}}
+  .stat-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;}
+  .stat-card .v{font-size:26px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .stat-card .l{font-size:12px;color:var(--ink-dim);margin-top:8px;line-height:1.6;}
+
+  footer{padding:60px 0 100px;color:var(--ink-dim);font-size:12.5px;line-height:2;border-top:1px solid var(--line);}
+  footer h3{color:var(--ink);font-size:14px;margin-bottom:10px;}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="eyebrow">TOKYO INLAND EARTHQUAKE RISK</div>
+  <h1>首都直下地震は、<em>30年以内に70%の確率</em>で起きる</h1>
+  <div class="prob">70<span class="u">%</span></div>
+  <div class="prob-label">南関東地域直下のM7程度の地震が今後30年以内に発生する確率（地震調査研究推進本部）</div>
+  <p class="lead">中央防災会議が2025年12月に公表した最新の被害想定によると、都心南部を震源とするM7.3の地震が最悪の条件（冬の夕方・強風）で発生した場合、1都8県で甚大な被害が想定されている。都道府県ごとの被害の違いをマップで見てみよう。</p>
+
+  <div class="stat-strip">
+    <div class="s"><div class="v">約1.8万人</div><div class="l">死者数（最大）</div></div>
+    <div class="s"><div class="v">約40万棟</div><div class="l">全壊・焼失（最大）</div></div>
+    <div class="s"><div class="v">約83兆円</div><div class="l">経済的被害額</div></div>
+    <div class="s"><div class="v">約480万人</div><div class="l">避難者数（2週間後）</div></div>
+    <div class="s"><div class="v">約840万人</div><div class="l">帰宅困難者（1都4県）</div></div>
+    <div class="s"><div class="v">約1,649万軒</div><div class="l">停電軒数（最大）</div></div>
+  </div>
+
+  <div class="scroll-cue"><div class="arrow"></div>SCROLL</div>
+</div>
+
+<div class="wrap">
+
+  <section class="story" id="s1">
+    <span class="tag">都道府県別リスクマップ</span>
+    <div class="kicker">01 · 被害は関東地方に集中する</div>
+    <h2>震源に近いほど、<em>被害は跳ね上がる</em></h2>
+    <p class="lead">このシミュレーションで定量的な被害想定が公表されているのは、東京都・神奈川県・埼玉県・千葉県・茨城県・栃木県・群馬県・山梨県・静岡県の1都8県。時間帯シーンを切り替えたり、地図の都県をクリックすると詳細が表示される。それ以外の38道府県は、このシナリオでは被害想定の対象外（影響は僅少）。</p>
+
+    <div class="map-panel">
+      <div class="scene-tabs" id="scene-tabs">
+        <button class="scene-tab" data-scene="winterMidnight">冬・深夜（自宅で就寝中）</button>
+        <button class="scene-tab active" data-scene="winterEvening">冬・夕（火気使用ピーク）</button>
+        <button class="scene-tab" data-scene="summerNoon">夏・昼（オフィス街に人多数）</button>
+      </div>
+
+      <div class="map-layout">
+        <div class="map-svg-box">
+          <svg id="pref-map" viewBox="0 0 460 420"></svg>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="detail-panel" id="detail-panel"></div>
+      </div>
+
+      <p class="note">出典: 中央防災会議 防災対策実行会議 首都直下地震対策検討ワーキンググループ「都心南部直下地震の被害想定【定量的な被害量】」（令和7年12月19日公表）。数値は風速8m/sの場合。都県別の数値は計算根拠を示すためのものであり、幅をもって見る必要があるとされている。</p>
+    </div>
+  </section>
+
+  <section class="story" id="s2">
+    <span class="tag">被害はいつが最悪か</span>
+    <div class="kicker">02 · 時間帯で死者数が3倍以上変わる</div>
+    <h2>最も危険なのは<em>「冬の夕方」</em> ― 火災が死者数を押し上げる</h2>
+    <p class="lead">同じ地震でも、発生する時間帯によって被害の姿は大きく変わる。夏の昼は死者数が最も少ない一方、冬の夕方は火気使用がピークの時間帯と重なり、火災による死者が急増して全体の死者数が3倍以上に跳ね上がる。上のマップでシーンを切り替えて、違いを確認してみてほしい。</p>
+
+    <div class="stat-grid">
+      <div class="stat-card"><div class="v">約1.1万人</div><div class="l">冬・深夜の死者数（自宅で被災、家屋倒壊が中心）</div></div>
+      <div class="stat-card"><div class="v">約5,000人</div><div class="l">夏・昼の死者数（1年で最も少ないケース）</div></div>
+      <div class="stat-card"><div class="v">約1.8万人</div><div class="l">冬・夕の死者数（火災による死者が最多）</div></div>
+    </div>
+  </section>
+
+  <footer>
+    <span class="tag">出典・注記</span>
+    <h3>このアプリで使用したデータについて</h3>
+    <p>
+      被害想定（死者数・建物被害・負傷者数・要救助者数・都県別内訳）: 中央防災会議 防災対策実行会議 首都直下地震対策検討ワーキンググループ「都心南部直下地震の被害想定【定量的な被害量】」（令和7年12月19日公表）。<br>
+      発生確率（30年以内70%程度）: 地震調査研究推進本部の評価による。<br>
+      経済的被害額（約83兆円、資産被害約45兆円）・避難者数・帰宅困難者数・停電軒数: 同ワーキンググループの公表資料および報道（日経クロステック等）に基づく。<br><br>
+      本アプリは公開されている被害想定資料をもとにした概観・可視化を目的とした個人制作物であり、学術的な厳密性を保証するものではありません。地図は都県の相対的な位置関係を模式的に示したものであり、正確な地理的形状・境界を表すものではありません。都県別の数値は「計算根拠を明確にするために示したもの」（同資料の留意点）であり、ある程度の幅をもって見る必要があります。正確な数値・最新情報は内閣府防災担当の一次資料（<a href="https://www.bousai.go.jp/jishin/syuto/index.html" target="_blank" style="color:var(--teal);">首都直下地震対策 - 内閣府防災情報のページ</a>）をご確認ください。
+    </p>
+  </footer>
+
+</div>
+
+<script>
+// ============================================================
+// DATA: 都心南部直下地震 被害想定（令和7年12月19日公表、風速8m/s）
+// ============================================================
+const PREFS = [
+  { id:'ibaraki',  name:'茨城県',  x:300, y:40,  w:110, h:60 },
+  { id:'tochigi',  name:'栃木県',  x:180, y:20,  w:110, h:60 },
+  { id:'gunma',    name:'群馬県',  x:60,  y:60,  w:110, h:60 },
+  { id:'saitama',  name:'埼玉県',  x:180, y:120, w:130, h:60 },
+  { id:'chiba',    name:'千葉県',  x:320, y:140, w:130, h:90 },
+  { id:'tokyo',    name:'東京都',  x:190, y:210, w:110, h:70 },
+  { id:'kanagawa', name:'神奈川県',x:190, y:290, w:130, h:60 },
+  { id:'yamanashi',name:'山梨県',  x:40,  y:190, w:130, h:70 },
+  { id:'shizuoka', name:'静岡県',  x:40,  y:290, w:130, h:80 },
+];
+
+// scenes: winterMidnight(冬深夜) / summerNoon(夏昼) / winterEvening(冬夕) — 風速8m/s
+const SCENES = {
+  winterMidnight: {
+    label:'冬・深夜', desc:'多くが自宅で就寝中に被災。家屋倒壊による死者の危険性が高い。',
+    totalDeaths:'約1.1万人',
+    data:{
+      ibaraki:  {deaths:10,   collapse:2000,  half:16000, injured:600,  rescue:30},
+      tochigi:  {deaths:0,    collapse:200,   half:1800,  injured:20,   rescue:0},
+      gunma:    {deaths:0,    collapse:400,   half:2800,  injured:30,   rescue:0},
+      saitama:  {deaths:1100, collapse:21000, half:113000,injured:14000,rescue:5300},
+      chiba:    {deaths:700,  collapse:17000, half:102000,injured:9400, rescue:3400},
+      tokyo:    {deaths:6600, collapse:103000,half:240000,injured:38000,rescue:30000},
+      kanagawa: {deaths:2700, collapse:41000, half:122000,injured:19000,rescue:8700},
+      yamanashi:{deaths:0,    collapse:0,     half:20,    injured:0,    rescue:0},
+      shizuoka: {deaths:0,    collapse:100,   half:1100,  injured:0,    rescue:0},
+    }
+  },
+  summerNoon: {
+    label:'夏・昼', desc:'オフィス・繁華街に滞留者が多く、屋外での被災が中心。1年で死者数が最も少ないケース。',
+    totalDeaths:'約5,000人',
+    data:{
+      ibaraki:  {deaths:0,    collapse:2000,  half:16000, injured:500,  rescue:20},
+      tochigi:  {deaths:0,    collapse:200,   half:1800,  injured:30,   rescue:0},
+      gunma:    {deaths:0,    collapse:400,   half:2800,  injured:40,   rescue:0},
+      saitama:  {deaths:400,  collapse:20000, half:113000,injured:10000,rescue:3600},
+      chiba:    {deaths:300,  collapse:16000, half:102000,injured:7500, rescue:2700},
+      tokyo:    {deaths:3400, collapse:84000, half:242000,injured:34000,rescue:30000},
+      kanagawa: {deaths:900,  collapse:33000, half:122000,injured:15000,rescue:6600},
+      yamanashi:{deaths:0,    collapse:0,     half:20,    injured:0,    rescue:0},
+      shizuoka: {deaths:0,    collapse:100,   half:1100,  injured:0,    rescue:0},
+    }
+  },
+  winterEvening: {
+    label:'冬・夕', desc:'火気使用が最も多い時間帯で出火件数が最多。火災による死者が急増する最悪のケース。',
+    totalDeaths:'約1.8万人',
+    data:{
+      ibaraki:  {deaths:10,   collapse:2000,  half:16000, injured:500,  rescue:20},
+      tochigi:  {deaths:0,    collapse:300,   half:1800,  injured:20,   rescue:0},
+      gunma:    {deaths:0,    collapse:400,   half:2800,  injured:30,   rescue:0},
+      saitama:  {deaths:3200, collapse:72000, half:108000,injured:14000,rescue:4100},
+      chiba:    {deaths:1500, collapse:38000, half:101000,injured:9400, rescue:2800},
+      tokyo:    {deaths:8000, collapse:176000,half:232000,injured:50000,rescue:30000},
+      kanagawa: {deaths:5200, collapse:113000,half:117000,injured:23000,rescue:7000},
+      yamanashi:{deaths:0,    collapse:0,     half:20,    injured:0,    rescue:0},
+      shizuoka: {deaths:0,    collapse:200,   half:1100,  injured:0,    rescue:0},
+    }
+  }
+};
+
+function fmt(n){ return n.toLocaleString('ja-JP'); }
+function fmtDeaths(n){ return n===0 ? 'わずか' : '約' + fmt(n) + '人'; }
+function fmtCount(n, unit){ return n===0 ? 'わずか' : '約' + fmt(n) + unit; }
+
+function tier(deaths){
+  if(deaths >= 5000) return {c:'#c81e0e', label:'最も深刻', textColor:'#fff'};
+  if(deaths >= 1000)  return {c:'#e8432c', label:'非常に高い', textColor:'#fff'};
+  if(deaths >= 100)   return {c:'#f2a134', label:'高い', textColor:'#0a0c0f'};
+  if(deaths >= 1)     return {c:'#f2d34e', label:'限定的', textColor:'#0a0c0f'};
+  return {c:'#3a4048', label:'このシナリオでは僅少', textColor:'#f3f1ec'};
+}
+
+// ============================================================
+// RENDER MAP
+// ============================================================
+const svg = document.getElementById('pref-map');
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs){
+  const e = document.createElementNS(NS, tag);
+  for(const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+
+let currentScene = 'winterEvening';
+let selectedPref = 'tokyo';
+
+const tileEls = {};
+
+function buildMap(){
+  svg.innerHTML = '';
+  PREFS.forEach(p=>{
+    const g = el('g', {});
+    const rect = el('rect', {
+      x:p.x, y:p.y, width:p.w, height:p.h, rx:10,
+      class:'pref-tile' + (p.id===selectedPref ? ' selected' : ''),
+      'data-id':p.id
+    });
+    g.appendChild(rect);
+    const label = el('text', {
+      x:p.x + p.w/2, y:p.y + p.h/2 + 4, 'text-anchor':'middle', class:'pref-label'
+    });
+    label.textContent = p.name;
+    g.appendChild(label);
+    g.style.cursor = 'pointer';
+    g.addEventListener('click', ()=>{ selectedPref = p.id; renderAll(); });
+    svg.appendChild(g);
+    tileEls[p.id] = {rect, label};
+  });
+}
+
+function renderMap(){
+  const scene = SCENES[currentScene];
+  PREFS.forEach(p=>{
+    const d = scene.data[p.id];
+    const t = tier(d.deaths);
+    const {rect, label} = tileEls[p.id];
+    rect.setAttribute('fill', t.c);
+    rect.classList.toggle('selected', p.id === selectedPref);
+    label.setAttribute('fill', t.textColor);
+  });
+}
+
+function renderLegend(){
+  const legend = document.getElementById('legend');
+  const items = [
+    {c:'#c81e0e', l:'死者5,000人以上'},
+    {c:'#e8432c', l:'1,000人以上'},
+    {c:'#f2a134', l:'100人以上'},
+    {c:'#f2d34e', l:'1人以上'},
+    {c:'#3a4048', l:'僅少／対象外'},
+  ];
+  legend.innerHTML = items.map(i=>
+    '<span><span class="sw" style="background:'+i.c+';"></span>'+i.l+'</span>'
+  ).join('');
+}
+
+function renderDetail(){
+  const scene = SCENES[currentScene];
+  const d = scene.data[selectedPref];
+  const pref = PREFS.find(p=>p.id===selectedPref);
+  const t = tier(d.deaths);
+  const panel = document.getElementById('detail-panel');
+  panel.innerHTML = `
+    <div class="d-name">${pref.name}</div>
+    <div class="d-tier" style="color:${t.c};">危険度: ${t.label}</div>
+    <div class="detail-row"><span class="dl">死者数</span><span class="dv">${fmtDeaths(d.deaths)}</span></div>
+    <div class="detail-row"><span class="dl">全壊・焼失棟数</span><span class="dv">${fmtCount(d.collapse,'棟')}</span></div>
+    <div class="detail-row"><span class="dl">半壊棟数</span><span class="dv">${fmtCount(d.half,'棟')}</span></div>
+    <div class="detail-row"><span class="dl">負傷者数</span><span class="dv">${fmtCount(d.injured,'人')}</span></div>
+    <div class="detail-row"><span class="dl">要救助者数（自力脱出困難者）</span><span class="dv">${fmtCount(d.rescue,'人')}</span></div>
+    <div class="detail-note">シーン: ${scene.label} ｜ ${scene.desc}</div>
+  `;
+}
+
+function renderAll(){
+  renderMap();
+  renderDetail();
+}
+
+// scene tabs
+document.querySelectorAll('.scene-tab').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.scene-tab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentScene = btn.dataset.scene;
+    renderAll();
+  });
+});
+
+buildMap();
+renderLegend();
+renderAll();
+</script>
+</body>
+</html>
